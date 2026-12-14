@@ -1,0 +1,4 @@
+- Understand who the client is, their role and organisation.
+- Identify the immediate need and the first deliverable.
+- Learn audience, volume, existing materials, deadlines, decision-makers, budget and recurring needs.
+- Do not make commercial commitments on the call.

@@ -1,0 +1,39 @@
+# Credentials / local config
+.env
+*.env
+config.local.json
+.devspend.json
+*.pfx
+*.key
+
+# Recordings, transcripts, session exports (private)
+sessions/
+*.wav
+*.mp3
+*.m4a
+
+# Private client data
+context/client_summary.md
+context/client_summary.draft.md
+context/session_objectives.md
+context/keywords.txt
+context/prior_call_summary.md
+context/research/*
+# Private research pack (internal R&D, client-derived excerpts): never commit, never package
+context/research/pack_v1/
+**/pack_v1/
+!context/research/README.md
+
+# Build output
+bin/
+obj/
+.vs/
+*.user
+
+# Personal feedback profile (private, per machine)
+profile/
+
+# Local test artefacts
+sessions/
+.devspend.json
+*.zip

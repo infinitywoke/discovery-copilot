@@ -1,0 +1,23 @@
+{
+  "_note": "SYNTHETIC conversation for replay testing. Fictional organisation and people. Not real client data.",
+  "segments": [
+    { "t": 0,   "speaker": "Me",     "text": "Thanks for making the time today. Before I say anything about us, I'd love to hear a bit about you and what prompted this conversation." },
+    { "t": 9,   "speaker": "Client", "text": "Sure. I head communications for a small education trust here in Bengaluru. We run after-school learning centres, about fourteen of them across Karnataka." },
+    { "t": 22,  "speaker": "Client", "text": "A friend suggested I speak with you because we're drowning in content requests and we don't have an in-house team." },
+    { "t": 31,  "speaker": "Me",     "text": "That's helpful. When you say content requests, what kind of things come in most often?" },
+    { "t": 37,  "speaker": "Client", "text": "Mostly donor updates, social posts, and a quarterly impact report. We need a monthly donor newsletter at minimum. Right now volunteers write things whenever they find time." },
+    { "t": 52,  "speaker": "Client", "text": "Roughly we post maybe eight to ten times a month on Instagram and LinkedIn, but it's very inconsistent." },
+    { "t": 63,  "speaker": "Me",     "text": "And who are you mainly trying to reach with those?" },
+    { "t": 67,  "speaker": "Client", "text": "Two groups really. Corporate CSR teams who fund us, and individual donors, many of them in the US and UK diaspora." },
+    { "t": 80,  "speaker": "Client", "text": "The CSR people care about numbers and compliance. The individual donors respond to stories about specific children and teachers." },
+    { "t": 95,  "speaker": "Me",     "text": "Makes sense. What do you already have that we could build from?" },
+    { "t": 99,  "speaker": "Client", "text": "We have a brand guideline from 2022, a Google Drive with thousands of photos, and last year's impact report as a PDF. The website is old WordPress." },
+    { "t": 114, "speaker": "Client", "text": "Our annual donor event is on the 14th of February, and we must have the new impact report ready before that." },
+    { "t": 126, "speaker": "Me",     "text": "Understood. Who else would be part of deciding whether to bring in outside help?" },
+    { "t": 131, "speaker": "Client", "text": "Our executive director signs off on anything over one lakh rupees, and the board reviews annual vendor contracts in March." },
+    { "t": 144, "speaker": "Client", "text": "I can recommend, but she will want to see a clear scope and examples." },
+    { "t": 152, "speaker": "Me",     "text": "Have you thought about a budget range, even roughly?" },
+    { "t": 157, "speaker": "Client", "text": "Honestly not yet. We spent about two lakh rupees last year on freelancers, spread across the year." },
+    { "t": 168, "speaker": "Client", "text": "If it works, we'd want something ongoing rather than one-off projects." }
+  ]
+}

@@ -1,0 +1,4 @@
+# One transcription keyword hint per line (names, acronyms, products). No < or > characters.
+CSR
+impact report
+WordPress

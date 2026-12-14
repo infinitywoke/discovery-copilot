@@ -1,0 +1,17 @@
+{
+  "_comment": "Copy to config.local.json (git-ignored) at the project root. Overlays src/DiscoveryCopilot/appsettings.json. Never put the API key here.",
+  "Copilot": {
+    "Port": 8765,
+    "SessionCostCapUsd": 5.0,
+    "SessionMaxMinutes": 120,
+    "SuggestionMode": "adaptive",
+    "SuggestionSensitivity": "calm",
+    "PromptDisplay": "live",
+    "TranscriptionLanguages": [ "en" ],
+    "Audio": {
+      "MicDevice": "Microphone Array",
+      "LoopbackMode": "Process",
+      "TargetProcessNames": [ "WhatsApp", "WhatsApp.Root" ]
+    }
+  }
+}

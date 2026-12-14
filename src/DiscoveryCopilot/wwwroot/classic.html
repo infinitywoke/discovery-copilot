@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f1115">
+<title>Discovery Copilot (classic)</title>
+<style>
+:root{--bg:#0f1115;--card:#181b22;--mut:#8a93a6;--fg:#e8ebf1;--acc:#6aa8ff;--ok:#3ecf8e;--warn:#f5b84b;--bad:#ff5d5d}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding:env(safe-area-inset-top) 0 90px}
+header{position:sticky;top:0;z-index:5;background:var(--bg);padding:10px 14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;border-bottom:1px solid #222733}
+.rec{display:flex;align-items:center;gap:6px;font-weight:700}.dot{width:12px;height:12px;border-radius:50%;background:#444}.dot.on{background:var(--bad);animation:p 1.2s infinite}.dot.pause{background:var(--warn)}
+@keyframes p{50%{opacity:.35}}
+.pill{font-size:12px;padding:3px 8px;border-radius:99px;background:#232836;color:var(--mut);white-space:nowrap}.pill.ok{color:var(--ok)}.pill.warn{color:var(--warn)}.pill.bad{color:var(--bad)}
+main{padding:12px 14px;max-width:760px;margin:auto}
+.card{background:var(--card);border-radius:14px;padding:14px;margin-bottom:12px}
+#q{font-size:clamp(22px,6vw,32px);font-weight:650;line-height:1.25;min-height:2.5em}
+#fu{color:#b9c3d8;font-size:18px;margin-top:10px}#why{color:var(--mut);font-size:13px;margin-top:10px}
+.topic{display:inline-block;font-size:12px;color:var(--acc);margin-bottom:6px;text-transform:uppercase;letter-spacing:.05em}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+button{font:inherit;border:0;border-radius:10px;padding:12px 14px;background:#2a3040;color:var(--fg);flex:1;min-width:90px}
+button.pri{background:var(--acc);color:#071121;font-weight:700}button.danger{background:#5a2328}button:disabled{opacity:.4}
+.meters{display:grid;grid-template-columns:1fr 1fr;gap:10px}.m label{font-size:12px;color:var(--mut)}.bar{height:8px;background:#262b37;border-radius:4px;overflow:hidden;margin:4px 0}.bar i{display:block;height:100%;width:0;background:var(--ok);transition:width .2s}
+.hs{font-size:12px}
+#tr{max-height:40vh;overflow:auto;font-size:15px}#tr p{margin:6px 0}#tr b{color:var(--acc);font-weight:600;font-size:12px}#tr b.me{color:#9aa4b8}
+#partial{color:var(--mut);font-style:italic}
+details summary{cursor:pointer;color:var(--mut)}ul{padding-left:18px;margin:6px 0}
+.foot{position:fixed;bottom:0;left:0;right:0;background:#12151c;border-top:1px solid #222733;padding:10px 14px calc(10px + env(safe-area-inset-bottom));display:flex;gap:8px}
+.modal{position:fixed;inset:0;background:#000c;display:flex;align-items:center;justify-content:center;z-index:20;padding:14px}
+.modal .card{max-width:520px}.chk{display:flex;gap:10px;margin:12px 0;align-items:flex-start}.chk input{width:22px;height:22px;flex:none;margin-top:2px}
+small{color:var(--mut)}.hidden{display:none!important}
+#err{color:var(--bad);font-size:13px}
+</style>
+</head>
+<body>
+<header>
+  <div class="rec"><span class="dot" id="dot"></span><span id="phase">Ready</span></div>
+  <span class="pill" id="elapsed">00:00</span>
+  <span class="pill" id="cost">$0.000</span>
+  <span class="pill" id="ai">AI: -</span>
+  <span class="pill" id="conn">connecting…</span>
+</header>
+<main>
+  <div class="card" id="qcard">
+    <span class="topic" id="topic">Suggested question</span>
+    <div id="q">Waiting for the conversation…</div>
+    <div id="fu"></div>
+    <div id="why"></div>
+    <div class="row" style="margin-top:12px">
+      <button class="pri" id="bRefresh">↻ New question</button>
+      <button id="bAsked">✓ Asked</button>
+      <button id="bPauseSug">Pause suggestions</button>
+    </div>
+    <div class="row" style="margin-top:8px"><button id="bClose" title="Ask for a wrap-up question that targets the critical gaps (scope, deadline, approver, budget, payer, next step)">⏹ Wrap-up question</button></div>
+    <div id="covline" style="margin-top:8px;font-size:13px;color:var(--mut)"></div>
+  </div>
+
+  <div class="card meters">
+    <div class="m"><label>🎙 Microphone (me)</label><div class="bar"><i id="mMic"></i></div><div class="hs" id="hMic">-</div></div>
+    <div class="m"><label>🔊 Incoming (client)</label><div class="bar"><i id="mInc"></i></div><div class="hs" id="hInc">-</div></div>
+    <div id="incwarn" style="display:none;color:#ffb4a8;font-weight:600;margin:6px 0;flex-basis:100%">No client audio for 20 s. Check WhatsApp &gt; Settings &gt; Calls: Speaker = Headphones (OnePlus Buds 3), Microphone = laptop Microphone Array. The buds mic switches them to Hands-Free.</div>
+  </div>
+
+  <div class="card">
+    <div class="row" style="justify-content:space-between;align-items:center"><strong>Live transcript</strong><small>speaker labels are estimates</small></div>
+    <div id="tr"></div><div id="partial"></div>
+  </div>
+
+  <div class="card" id="dlcard">
+    <div class="row" style="justify-content:space-between;align-items:center"><strong>Recordings &amp; downloads</strong><button id="bDl" style="flex:0 0 auto;padding:6px 10px">↻</button></div>
+    <div id="dlNow"></div>
+    <details style="margin-top:8px"><summary>Past sessions</summary><div id="dlPast"><small>Loading…</small></div></details>
+  </div>
+
+  <div class="card">
+    <details><summary>Captured requirements, statements & gaps</summary><div id="kn"></div></details>
+    <details style="margin-top:8px"><summary>Status details</summary><div id="det" style="font-size:13px;color:var(--mut)"></div>
+      <label class="chk"><input type="checkbox" id="hi"> Use higher-capability model (costs ~20× more per suggestion)</label>
+      <div id="pair"></div>
+      <p><a href="/" style="color:var(--acc)">← Calm live view (default)</a></p>
+    </details>
+    <div id="err"></div>
+  </div>
+</main>
+
+<div class="foot">
+  <button class="pri" id="bStart">● Start</button>
+  <button id="bPause" disabled>❚❚ Pause</button>
+  <button class="danger" id="bStop" disabled>■ Stop & save</button>
+</div>
+
+<div class="modal hidden" id="consent">
+  <div class="card">
+    <h3 style="margin-top:0">Before recording</h3>
+    <label class="chk"><input type="checkbox" id="cRec"><span>All participants have agreed to this call being <b>recorded</b> (stored only on this laptop).</span></label>
+    <label class="chk"><input type="checkbox" id="cAi"><span>All participants have agreed to <b>external AI processing</b>: live audio and transcript are sent to OpenAI for transcription and question suggestions. <small>Leave unticked for recording-only mode (nothing leaves this laptop).</small></span></label>
+    <input id="cNote" placeholder="Optional note (e.g. consent given verbally at 10:02)" style="width:100%;padding:10px;border-radius:8px;border:0;background:#262b37;color:var(--fg)">
+    <div class="row" style="margin-top:14px"><button id="cCancel">Cancel</button><button class="pri" id="cGo" disabled>Start recording</button></div>
+  </div>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+let lastInc=0;
+// Token: taken from ?t= on first load, kept in sessionStorage, removed from the address bar, sent as a header / query.
+let T='';
+try{const u=new URL(location.href);T=u.searchParams.get('t')||'';if(T){sessionStorage.setItem('dc_t',T);u.searchParams.delete('t');history.replaceState(null,'',u.pathname+u.search+u.hash);}else{T=sessionStorage.getItem('dc_t')||'';}sessionStorage.removeItem('dc_retry');}catch(e){}
+const TQ=T?('?t='+encodeURIComponent(T)):'';
+let st={}, current=null, sugPaused=false;
+const post=async(u,b)=>{
+  let r,txt;
+  try{r=await fetch(u,{method:'POST',headers:{'Content-Type':'application/json','X-Requested-With':'dc','X-DC-Token':T},body:JSON.stringify(b||{})});txt=await r.text();}
+  catch(e){return {ok:false,error:'Could not reach the app. Keep the laptop console open. '+((e&&e.message)||e)};}
+  let j={};try{j=txt?JSON.parse(txt):{};}catch(_){j={};}
+  if(!r.ok){return {ok:false,error:j.error||(r.status===401?'Access token required. Scan the QR code in the laptop console, or open the URL printed there.':'Request failed ('+r.status+')')};}
+  return Object.assign({ok:true},j);
+};
+const fmt=s=>{s=Math.max(0,Math.floor(s));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return (h?h+':':'')+String(m).padStart(2,'0')+':'+String(x).padStart(2,'0')};
+const esc=s=>(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function level(db){return Math.max(0,Math.min(100,(db+70)/60*100))}
+function hcls(h){return h==='ok'?'ok':(h==='error'||(h||'').startsWith('no data'))?'bad':'warn'}
+
+function renderStatus(s){
+  st=s; const ph=s.phase;
+  $('phase').textContent={ready:'Ready',recording:'Recording',paused:'Paused',stopping:'Saving…',stopped:'Saved'}[ph]||ph;
+  $('dot').className='dot'+(ph==='recording'?' on':ph==='paused'?' pause':'');
+  $('elapsed').textContent=fmt(s.elapsedSec)+' / '+s.maxMinutes+'m';
+  $('cost').textContent='Est. cost $'+(s.costUsd||0).toFixed(3)+' · Session cap $'+(s.costCapUsd||0).toFixed(2);
+  $('cost').title='Estimated AI spend this session vs the per-session cap set in the app (not your OpenAI balance)';
+  // Incoming-audio watchdog: client track silent for 20 s while recording and the mic has signal.
+  if(ph==='recording'&&s.incoming&&s.mic){const now=Date.now(); if(s.incoming.levelDb>-60) lastInc=now; if(!lastInc) lastInc=now;
+    $('incwarn').style.display=(now-lastInc>20000)?'block':'none';} else { lastInc=0; $('incwarn').style.display='none'; }
+  $('cost').className='pill '+(s.budgetStop?'bad':(s.costUsd>s.costCapUsd*0.8?'warn':''));
+  const tx=s.transcription||'', rs=s.reasoning||'';
+  let aiTxt='AI: off', aiCls='';
+  if(s.consent&&s.consent.externalAi){aiTxt='AI: '+(tx.startsWith('connected')?'live':tx)+(s.budgetStop?' (cap)':''); aiCls=tx.startsWith('connected')||tx.startsWith('mock')?'ok':(tx.includes('fail')||tx.includes('stopped')?'bad':'warn');}
+  else if(s.consent) {aiTxt='Recording only';}
+  $('ai').textContent=aiTxt; $('ai').className='pill '+aiCls;
+  for(const [k,id,h] of [['mic','mMic','hMic'],['incoming','mInc','hInc']]){
+    const t=s[k]; if(!t){$(id).style.width='0';$(h).textContent=s.mode&&s.mode.startsWith('replay')?'replay (no audio)':'-';continue}
+    $(id).style.width=level(t.levelDb)+'%'; $(id).style.background=t.health==='ok'?'var(--ok)':'var(--warn)';
+    $(h).innerHTML=`<span class="pill ${hcls(t.health)}">${esc(t.health)}</span> ${t.levelDb.toFixed(0)} dB`;
+  }
+  $('bStart').disabled=ph!=='ready'; $('bPause').disabled=!(ph==='recording'||ph==='paused'); $('bStop').disabled=!(ph==='recording'||ph==='paused');
+  $('bPause').textContent=ph==='paused'?'▶ Resume':'❚❚ Pause';
+  sugPaused=s.suggestionsPaused; $('bPauseSug').textContent=sugPaused?'Resume suggestions':'Pause suggestions';
+  $('hi').checked=!!s.highModel;
+  $('det').innerHTML=`Mode: ${esc(s.mode)}<br>Transcription: ${esc(tx)}<br>Reasoning: ${esc(rs)} (${esc(s.model)})<br>AI: ${esc(s.aiStatus)}<br>Cost: transcription $${(s.costTranscriptionUsd||0).toFixed(4)}, reasoning $${(s.costReasoningUsd||0).toFixed(4)} (estimates)<br>${s.mic?'Mic: '+esc(s.mic.source)+'<br>':''}${s.incoming?'Incoming: '+esc(s.incoming.source)+'<br>':''}${esc(s.captureNote||'')}${s.budgetStop?'<br><b>Paid AI stopped: '+esc(s.budgetStop)+'</b> - recording continues.':''}${s.exportedTo?'<br>Saved to: '+esc(s.exportedTo):''}`;
+  $('err').textContent=s.lastError||'';
+  if(s.exportedTo&&s.exportedTo!==lastExported){lastExported=s.exportedTo;loadSessions();}
+}
+function addSeg(t){
+  const p=document.createElement('p'); const me=(t.speaker||'').startsWith('Me');
+  p.innerHTML=`<b class="${me?'me':''}">${fmt(t.startSec)} ${esc(t.speaker)}</b><br>${esc(t.text)}`;
+  const tr=$('tr'); const stick=tr.scrollTop+tr.clientHeight>=tr.scrollHeight-30;
+  tr.appendChild(p); while(tr.children.length>200) tr.removeChild(tr.firstChild);
+  if(stick) tr.scrollTop=tr.scrollHeight;
+}
+function renderSug(s){
+  if(!s) return; current=s;
+  if(s.shouldAsk&&s.primaryQuestion){ $('q').textContent=s.primaryQuestion; $('fu').textContent=s.followUpQuestion?('↳ '+s.followUpQuestion):''; $('q').style.opacity=1;}
+  else if(s.primaryQuestion){ $('q').textContent=s.primaryQuestion; $('q').style.opacity=.6; $('fu').textContent='Standby - wait for the client to finish, then ask.'+(s.followUpQuestion?(' ↳ '+s.followUpQuestion):''); }
+  else { $('q').style.opacity=.55; $('fu').textContent='Holding back - let the client keep talking. Tap New question to force one.'; }
+  $('topic').textContent=(s.topic||'').replace(/_/g,' ')+(s.status==='asked'?' · asked':'');
+  $('why').textContent=s.reason?('Why: '+s.reason):'';
+  if(navigator.vibrate && s.shouldAsk) navigator.vibrate(40);
+}
+const fmtB=b=>b>1048576?(b/1048576).toFixed(1)+' MB':Math.max(1,Math.round(b/1024))+' KB';
+const LABELS={'audio/mixed.wav':'Recording (both voices)','audio/mic.wav':'My mic track','audio/incoming.wav':'Client track','summary.md':'Summary','transcript.md':'Transcript','requirements.md':'Requirements','questions.jsonl':'Questions (JSONL)','transcript.jsonl':'Transcript (JSONL)'};
+function fileUrl(n,p){return '/api/sessions/'+encodeURIComponent(n)+'/files/'+p.split('/').map(encodeURIComponent).join('/')+TQ}
+function sessHtml(x,open){
+  const mixed=x.files.find(f=>f.path==='audio/mixed.wav');
+  const main=x.files.filter(f=>LABELS[f.path]), other=x.files.filter(f=>!LABELS[f.path]);
+  const li=f=>`<li><a href="${fileUrl(x.name,f.path)}" download="${esc(x.name+'_'+f.name)}">${esc(LABELS[f.path]||f.path)}</a> <small>${fmtB(f.bytes)}</small></li>`;
+  return `<details ${open?'open':''} style="margin:6px 0"><summary>${esc(x.name)} <small>· ${fmtB(x.bytes)}</small></summary>`+
+    (mixed?`<audio controls preload="none" style="width:100%;margin:6px 0" src="${fileUrl(x.name,mixed.path)}"></audio>`:'')+
+    `<p><a class="pill ok" href="/api/sessions/${encodeURIComponent(x.name)}/zip${TQ}" download="${esc(x.name)}.zip">⬇ Download all (ZIP)</a></p><ul>${main.map(li).join('')}${other.map(li).join('')}</ul></details>`;
+}
+let lastExported=null;
+async function loadSessions(){
+  try{const r=await fetch('/api/sessions',{headers:{'X-DC-Token':T}}); if(!r.ok) return; const l=await r.json();
+    const justDone=st&&st.exportedTo?l.find(x=>st.exportedTo.replace(/\\/g,'/').endsWith('/'+x.name)):null;
+    $('dlNow').innerHTML=justDone?'<p><b>This session is saved.</b> Download it here:</p>'+sessHtml(justDone,true):'<small>Downloads for this interview appear here after you tap Stop &amp; save.</small>';
+    const past=l.filter(x=>x!==justDone);
+    $('dlPast').innerHTML=past.length?past.map(x=>sessHtml(x,false)).join(''):'<small>No saved sessions yet.</small>';
+  }catch(e){}
+}
+function renderKn(k){
+  if(!k) return; const li=a=>a&&a.length?'<ul>'+a.map(x=>'<li>'+esc(typeof x==='string'?x:x.statement)+'</li>').join('')+'</ul>':'<ul><li><small>none yet</small></li></ul>';
+  const ST={answered:'✅',partial:'◐',declined:'✖',deferred:'⏸',conflicted:'⚠',not_applicable:'–',unknown:'·'};
+  const cov=k.coverage||[];
+  $('covline').textContent=cov.length?`Coverage: core ${k.coreAnswered}/${k.coreApplicable} answered · `+cov.filter(e=>e.status!=='unknown').map(e=>e.id+(ST[e.status]||'')).join(' '):'';
+  const covHtml=cov.length?'<b>Coverage register</b><ul>'+cov.map(e=>`<li>${ST[e.status]||''} <b>${esc(e.id)}</b> ${esc(e.topic)} <small>(${esc(e.status)}${e.priority.startsWith('Core')?'':', conditional'})</small>${e.answer?'<br><small>'+esc(e.answer)+'</small>':''}</li>`).join('')+'</ul>':'';
+  $('kn').innerHTML=covHtml+`<b>Requirements</b>${li(k.requirements)}<b>Client statements</b>${li(k.statements)}<b>Open gaps</b>${li(k.gaps)}<b>Covered topics</b>${li(k.answeredTopics)}`;
+}
+function connect(){
+  const es=new EventSource('/api/events'+TQ);
+  es.addEventListener('open',()=>{$('conn').textContent='live';$('conn').className='pill ok'});
+  es.addEventListener('error',()=>{$('conn').textContent='reconnecting…';$('conn').className='pill warn'});
+  es.addEventListener('snapshot',e=>{const d=JSON.parse(e.data);$('tr').innerHTML='';d.transcript.forEach(addSeg);renderStatus(d.status);renderSug(d.suggestions[d.suggestions.length-1]);renderKn(d.knowledge);$('partial').textContent=d.partial||''});
+  es.addEventListener('status',e=>renderStatus(JSON.parse(e.data)));
+  es.addEventListener('segment',e=>{addSeg(JSON.parse(e.data));$('partial').textContent=''});
+  es.addEventListener('partial',e=>$('partial').textContent=JSON.parse(e.data).text);
+  es.addEventListener('suggestion',e=>renderSug(JSON.parse(e.data)));
+  es.addEventListener('knowledge',e=>renderKn(JSON.parse(e.data)));
+  es.addEventListener('suggestion-status',e=>{const d=JSON.parse(e.data);if(current&&current.id===d.id){current.status=d.status;renderSug(current)}});
+}
+$('bStart').onclick=()=>{$('consent').classList.remove('hidden')};
+$('cRec').onchange=()=>$('cGo').disabled=!$('cRec').checked;
+$('cCancel').onclick=()=>$('consent').classList.add('hidden');
+$('cGo').onclick=async()=>{$('err').textContent='';const r=await post('/api/consent',{recording:$('cRec').checked,externalAi:$('cAi').checked,note:$('cNote').value});if(!r.ok||r.error){$('err').textContent=r.error||'Could not start recording.';return;}$('consent').classList.add('hidden');};
+$('bPause').onclick=()=>post(st.phase==='paused'?'/api/recording/resume':'/api/recording/pause');
+$('bStop').onclick=()=>{if(confirm('Stop recording and save the session?'))post('/api/recording/stop')};
+$('bRefresh').onclick=async()=>{$('bRefresh').disabled=true;const r=await post('/api/suggestions/refresh');if(r.message)$('err').textContent=r.message;setTimeout(()=>$('bRefresh').disabled=false,3000)};
+$('bAsked').onclick=()=>{if(current)post('/api/suggestion/mark',{id:current.id,status:'asked'})};
+$('bPauseSug').onclick=()=>post('/api/suggestions/pause',{paused:!sugPaused});
+$('hi').onchange=()=>post('/api/model',{high:$('hi').checked});
+if(!/Android|iPhone/i.test(navigator.userAgent)) $('pair').innerHTML='<p><small>Scan to open on your phone (same Wi-Fi):</small></p><img src="/api/pair-qr.svg'+TQ+'" alt="QR" style="background:#fff;padding:8px;border-radius:8px;max-width:220px">';
+$('bDl').onclick=loadSessions;
+$('bClose').onclick=async()=>{$('bClose').disabled=true;const r=await post('/api/suggestions/refresh',{closing:true});if(r.message)$('err').textContent=r.message;setTimeout(()=>$('bClose').disabled=false,3000)};
+connect();
+loadSessions();
+</script>
+</body>
+</html>

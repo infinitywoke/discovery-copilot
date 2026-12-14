@@ -1,0 +1,357 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f6f2ea">
+<title>Discovery Copilot</title>
+<style>
+:root{--bg:#f6f2ea;--paper:#fffdf8;--ink:#22211e;--mut:#6b675f;--line:#e4ddcf;--acc:#2f5d8a;--rec:#b3261e;--ok:#2e6b3f;--warn:#8a5a00;--chip:#efe9dd;
+  --serif:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;--sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+@media (prefers-color-scheme:dark){:root{--bg:#171614;--paper:#1f1e1b;--ink:#ece7dc;--mut:#a39d90;--line:#34312b;--acc:#8fb8e0;--rec:#ff6b5e;--ok:#7fcf95;--warn:#f0c060;--chip:#2a2824}}
+.hc{--bg:#fff;--paper:#fff;--ink:#000;--mut:#222;--line:#000;--acc:#003c8f;--chip:#fff}
+@media (prefers-color-scheme:dark){.hc{--bg:#000;--paper:#000;--ink:#fff;--mut:#eee;--line:#fff;--acc:#9cd0ff;--chip:#000}}
+@media (prefers-contrast:more){:root{--mut:var(--ink);--line:var(--ink)}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 var(--sans);padding:env(safe-area-inset-top) 0 calc(84px + env(safe-area-inset-bottom))}
+.bar{position:sticky;top:0;z-index:5;background:var(--bg);display:flex;align-items:center;gap:10px;padding:10px 16px;border-bottom:1px solid var(--line);font-size:15px}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--mut);flex:none}.dot.on{background:var(--rec)}.dot.pause{background:var(--warn)}
+#phase{font-weight:650}.quiet{color:var(--mut)}.sp{flex:1}
+main{max-width:560px;margin:0 auto;padding:14px 16px}
+h1{font:600 26px/1.2 var(--serif);margin:10px 0 4px}h2{font:600 15px/1.3 var(--sans);margin:0 0 6px;color:var(--mut);text-transform:none}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin:12px 0}
+.label{font-size:13px;color:var(--mut);letter-spacing:.02em;margin-bottom:2px}
+#thread{font:400 22px/1.4 var(--serif);margin:2px 0 4px;min-height:1.4em}
+#phaseTag{font-size:13px}
+.prompt{border-left:3px solid var(--acc);padding:10px 12px;margin:14px 0;background:var(--paper);border-radius:0 10px 10px 0}
+.prompt .k{font-size:13px;color:var(--acc);font-weight:600}.prompt p{margin:4px 0 8px;font:400 20px/1.4 var(--serif)}
+.prompt.idle{border-left-color:var(--line);color:var(--mut)}.prompt.idle p{font-size:18px;color:var(--mut);font-style:italic}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+button,.btn{font:inherit;font-size:16px;border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:var(--paper);color:var(--ink);min-height:48px;cursor:pointer}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:650}button.stop{border-color:var(--rec);color:var(--rec)}
+button.sm{min-height:40px;padding:6px 12px;font-size:15px}button:disabled{opacity:.45}
+.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}.seg button{flex:1;border:0;border-radius:0;min-height:44px}.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}.chip{background:var(--chip);border:1px solid var(--line);border-radius:99px;padding:8px 12px;min-height:40px;font-size:15px}
+details>summary{cursor:pointer;list-style:none;padding:10px 0;color:var(--mut);font-size:15px}details>summary::before{content:"▸ "}details[open]>summary::before{content:"▾ "}
+ul{padding-left:20px;margin:6px 0}li{margin:4px 0}
+#tr{max-height:45vh;overflow:auto;font-size:15px}#tr p{margin:6px 0}#tr b{font-size:12px;color:var(--mut);font-weight:600}
+.foot{position:fixed;bottom:0;left:0;right:0;background:var(--bg);border-top:1px solid var(--line);padding:10px 16px calc(10px + env(safe-area-inset-bottom));display:flex;gap:10px;justify-content:center}
+.foot button{flex:1;max-width:260px}
+.modal{position:fixed;inset:0;background:#000a;display:flex;align-items:flex-end;justify-content:center;z-index:20;padding:12px}
+.modal .card{max-width:560px;width:100%}.chk{display:flex;gap:10px;margin:12px 0;align-items:flex-start}.chk input{width:24px;height:24px;flex:none;margin-top:2px}
+input[type=text]{width:100%;padding:12px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit}
+.alert{margin:10px 0;padding:10px 12px;border-radius:10px;border:1px solid var(--warn);color:var(--warn);font-size:15px}
+.md h2{font:600 19px/1.3 var(--serif);color:var(--ink);margin:18px 0 6px}.md h1{font-size:22px}.md blockquote{margin:6px 0 6px 6px;padding-left:10px;border-left:2px solid var(--line);color:var(--mut);font-size:15px}
+.md em{color:var(--mut)}small,.small{font-size:13px;color:var(--mut)}.hidden{display:none!important}a{color:var(--acc)}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:96px;background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:99px;font-size:14px;z-index:30}
+@media (prefers-reduced-motion:no-preference){.prompt{transition:opacity .4s}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<div class="bar" role="status" aria-live="polite">
+  <span class="dot" id="dot" aria-hidden="true"></span><span id="phase">Ready</span><span id="elapsed" class="quiet"></span>
+  <span class="sp"></span><span id="aiLine" class="quiet"></span><span id="conn" class="quiet">connecting…</span>
+</div>
+<main>
+  <div id="alerts"></div>
+
+  <!-- BEFORE: prepare -->
+  <section id="vPrepare">
+    <h1>Prepare</h1>
+    <p class="quiet" id="ctxLine">Loading context…</p>
+    <div class="card"><h2>What you hope to learn</h2><div id="objectives" class="small" style="white-space:pre-wrap;font-size:15px;color:var(--ink)"></div></div>
+    <div class="card">
+      <h2>Live help</h2>
+      <div class="seg" id="mode" role="group" aria-label="Live help mode" style="flex-wrap:wrap"><button data-v="after_call">After-call only</button><button data-v="quiet">Quiet on request</button><button data-v="adaptive">Adaptive calm</button><button data-v="classic">Objective-driven (classic)</button></div>
+      <p class="small" id="modeHelp"></p>
+      <div id="sensBox"><div class="seg" id="sens" role="group" aria-label="Prompt sensitivity">
+        <button data-v="calm">Calm</button><button data-v="balanced">Balanced</button><button data-v="active">Active</button>
+      </div>
+      <p class="small" id="sensHelp"></p></div>
+      <div id="dispBox"><div class="seg" id="disp" role="group" aria-label="Prompt display" style="margin-top:8px"><button data-v="live">Show cues live</button><button data-v="shadow">Shadow (log only)</button></div>
+      <p class="small" id="dispHelp"></p></div>
+      <p class="small" id="learned"></p>
+    </div>
+    <p class="small">Recording stays on this laptop. Nothing is sent anywhere until you confirm consent.</p>
+  </section>
+
+  <!-- DURING: converse -->
+  <section id="vConverse" class="hidden">
+    <div class="label">Now</div>
+    <p id="thread">Listening…</p>
+    <div id="phaseTag" class="quiet"></div>
+    <div class="prompt idle" id="prompt" aria-live="polite"><div class="k" id="pk"></div><p id="pt">Listening…</p>
+      <div class="row hidden" id="pbtn"><button class="sm" id="bAsked">Asked</button><button class="sm" id="bDismiss">Dismiss</button></div></div>
+    <div class="row" style="margin-top:6px"><button class="sm" id="bMute" aria-pressed="false">Mute cues</button><span class="small" id="muteLine"></span></div>
+    <details id="later"><summary id="laterSum">Threads for later</summary><ul id="laterList"></ul></details>
+    <details id="fbLive"><summary>How is it going? (just for you)</summary><div class="chips" id="fbChips"></div></details>
+    <details id="more"><summary>More: question on demand, transcript, analysis</summary>
+      <div class="row" style="margin:6px 0 10px"><button id="bRefresh">New question</button><button id="bClose">Wrap-up</button><button id="bPauseSug">Pause prompts</button></div>
+      <details><summary>Transcript</summary><div id="tr"></div><div id="partial" class="quiet"></div><p class="small">Speaker labels are estimates.</p></details>
+      <details><summary>Structured analysis (coverage, commercial)</summary><div id="kn" class="small" style="color:var(--ink)"></div></details>
+      <details><summary>Audio and status</summary><div id="det" class="small"></div></details>
+    </details>
+  </section>
+
+  <!-- AFTER: understand -->
+  <section id="vUnderstand" class="hidden">
+    <h1>Understand</h1>
+    <p class="quiet" id="afterLine"></p>
+    <div class="card">
+      <div class="seg" id="accTabs" role="group" aria-label="Account version"><button data-v="offline" aria-pressed="true">Offline account</button><button data-v="ai">AI account</button><button data-v="cues">Cues</button></div>
+      <div id="accAi" class="hidden" style="margin-top:10px"><p class="small" id="accEst"></p><button id="bAcc" class="sm">Write AI account</button></div>
+      <div id="acc" class="md" style="margin-top:6px"><p class="quiet">The account appears here after Stop &amp; save.</p></div>
+    </div>
+    <details class="card" id="fbAfter" open><summary>How did it go? (just for you; tunes future calls)</summary><div class="chips" id="fbChips2"></div></details>
+    <p><a href="#" id="backLive">Live notes from this call</a></p>
+  </section>
+
+  <details class="card" id="dlcard"><summary>Recordings &amp; downloads</summary>
+    <div id="dlNow"></div>
+    <details><summary>Past sessions</summary><div id="dlPast"><small>Loading…</small></div></details>
+    <button class="sm" id="bDl">Refresh list</button>
+  </details>
+  <details class="card"><summary>Display</summary>
+    <label class="chk"><input type="checkbox" id="hcT"> High contrast</label>
+    <label class="chk"><input type="checkbox" id="hi"> Higher-capability model (costs ~20× more per read)</label>
+    <div id="pair"></div>
+    <p class="small"><a href="/classic.html">Classic dashboard</a> (previous layout, same session)</p>
+  </details>
+  <div id="err" class="small" style="color:var(--rec)"></div>
+</main>
+
+<div class="foot">
+  <button class="pri" id="bStart">Start</button>
+  <button id="bPause" class="hidden">Pause</button>
+  <button class="stop hidden" id="bStop">Stop &amp; save</button>
+</div>
+
+<div class="modal hidden" id="consent" role="dialog" aria-modal="true" aria-labelledby="cT">
+  <div class="card">
+    <h1 id="cT" style="font-size:22px">Before recording</h1>
+    <label class="chk"><input type="checkbox" id="cRec"><span>Everyone on the call has agreed to it being <b>recorded</b> (kept only on this laptop).</span></label>
+    <label class="chk"><input type="checkbox" id="cAi"><span>Everyone has agreed to <b>external AI processing</b> (audio and transcript sent to OpenAI for transcription and notes). <small>Leave unticked for recording-only.</small></span></label>
+    <input type="text" id="cNote" placeholder="Optional note, e.g. consent given verbally at 10:02">
+    <div class="row" style="margin-top:14px"><button id="cCancel" style="flex:1">Cancel</button><button class="pri" id="cGo" disabled style="flex:1">Start recording</button></div>
+  </div>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+let T='';
+try{const u=new URL(location.href);T=u.searchParams.get('t')||'';if(T){sessionStorage.setItem('dc_t',T);u.searchParams.delete('t');history.replaceState(null,'',u.pathname+u.search+u.hash);}else{T=sessionStorage.getItem('dc_t')||'';}sessionStorage.removeItem('dc_retry');}catch(e){}
+const TQ=T?('?t='+encodeURIComponent(T)):'';
+const post=async(u,b)=>{
+  let r,txt;
+  try{r=await fetch(u,{method:'POST',headers:{'Content-Type':'application/json','X-Requested-With':'dc','X-DC-Token':T},body:JSON.stringify(b||{})});txt=await r.text();}
+  catch(e){return {ok:false,error:'Could not reach the app. Keep the laptop console open. '+((e&&e.message)||e)};}
+  let j={};try{j=txt?JSON.parse(txt):{};}catch(_){j={};}
+  if(!r.ok){return {ok:false,error:j.error||(r.status===401?'Access token required. Scan the QR code in the laptop console, or open the URL printed there.':'Request failed ('+r.status+')')};}
+  return Object.assign({ok:true},j);
+};
+const get=u=>fetch(u,{headers:{'X-DC-Token':T}}).then(r=>r.ok?r.json():null);
+const fmt=s=>{s=Math.max(0,Math.floor(s||0));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return (h?h+':':'')+String(m).padStart(2,'0')+':'+String(x).padStart(2,'0')};
+const esc=s=>(s==null?'':String(s)).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function toast(m){if(!m)return;const d=document.createElement('div');d.className='toast';d.textContent=m;document.body.appendChild(d);setTimeout(()=>d.remove(),2600)}
+let st={},prefs={},conv={},shown=null,shownAt=0,lastInc=0,lastExported=null,sugPaused=false,viewLive=false;
+const KIND={let_continue:'Listening note',connection:'Connection',follow_up:'Possible follow-up',clarification:'Clarify',revisit_thread:'A thread to return to',objective_question:'Question',wrap_up:'Wrap-up'};
+const PH={A:'Open exploration',B:'Emerging understanding',C:'Focused exploration'};
+const MODEH={after_call:'After-call only: no live help. Recording, transcript and the account after the call still work; no live AI reads (saves cost).',quiet:'Quiet on request: nothing appears unless you tap New question.',adaptive:'Adaptive calm (default): mostly silent; a short cue only when it clearly helps.',classic:'Objective-driven (classic): the next coverage question is always on screen (previous behaviour).'};
+const DISPH={live:'Cues appear live (one at a time, they fade when the topic moves on).',shadow:'Shadow: cues are worked out and logged but never shown. You only see "Listening…". Review them after the call.'};
+const SENS={calm:'Calm: mostly silent; a prompt only when it clearly helps (at most one every ~90 s).',balanced:'Balanced: occasional prompts (about one every 45 s at most).',active:'Active: more frequent prompts (about one every 20 s at most).'};
+// high contrast
+try{if(localStorage.getItem('dc_hc')==='1'){document.documentElement.classList.add('hc');$('hcT').checked=true}}catch(e){}
+$('hcT').onchange=()=>{document.documentElement.classList.toggle('hc',$('hcT').checked);try{localStorage.setItem('dc_hc',$('hcT').checked?'1':'0')}catch(e){}};
+
+function view(){
+  const ph=st.phase||'ready';
+  const live=ph==='recording'||ph==='paused'||ph==='stopping'||(ph==='stopped'&&viewLive);
+  $('vPrepare').classList.toggle('hidden',ph!=='ready');
+  $('vConverse').classList.toggle('hidden',!live);
+  $('vUnderstand').classList.toggle('hidden',!(ph==='stopped'&&!viewLive));
+  $('bStart').classList.toggle('hidden',ph!=='ready');
+  $('bPause').classList.toggle('hidden',!(ph==='recording'||ph==='paused'));
+  $('bStop').classList.toggle('hidden',!(ph==='recording'||ph==='paused'));
+}
+function renderStatus(s){
+  st=s;const ph=s.phase;
+  $('phase').textContent={ready:'Ready',recording:'Recording',paused:'Paused',stopping:'Saving…',stopped:'Saved'}[ph]||ph;
+  $('dot').className='dot'+(ph==='recording'?' on':ph==='paused'?' pause':'');
+  $('elapsed').textContent=ph==='ready'?'':fmt(s.elapsedSec);
+  const tx=s.transcription||'';let ai='';
+  if(s.consent&&s.consent.externalAi){ai=s.budgetStop?'AI stopped (cap)':tx.startsWith('connected')?'Transcribing':tx.startsWith('mock')?'Offline test':tx.includes('fail')||tx.includes('error')?'Transcription problem':tx;}
+  else if(s.consent) ai='Recording only';
+  if(s.suggestionsPaused&&ai) ai+=' · prompts paused';
+  $('aiLine').textContent=ai;
+  const al=[];
+  if(ph==='recording'&&s.incoming&&s.mic){const now=Date.now();if(s.incoming.levelDb>-60)lastInc=now;if(!lastInc)lastInc=now;
+    if(now-lastInc>20000) al.push('No audio from the other side for 20 s. Check WhatsApp > Settings > Calls: Speaker = Headphones (OnePlus Buds 3), Microphone = laptop Microphone Array.');}else lastInc=0;
+  if(s.budgetStop) al.push('Paid AI stopped ('+esc(s.budgetStop)+'). Recording continues.');
+  if((s.reasoning||'').startsWith('error')) al.push('Notes paused: the AI read failed and will retry on the next turn. Recording continues.');
+  $('alerts').innerHTML=al.map(a=>'<div class="alert">'+esc(a)+'</div>').join('');
+  $('bPause').textContent=ph==='paused'?'Resume':'Pause';
+  sugPaused=s.suggestionsPaused;$('bPauseSug').textContent=sugPaused?'Resume prompts':'Pause prompts';
+  $('hi').checked=!!s.highModel;
+  $('det').innerHTML=`Recording: ${esc(ph)}${s.mic?`<br>Mic: ${esc(s.mic.health)} ${s.mic.levelDb.toFixed(0)} dB (${esc(s.mic.source)})`:''}${s.incoming?`<br>Other side: ${esc(s.incoming.health)} ${s.incoming.levelDb.toFixed(0)} dB (${esc(s.incoming.source)})`:''}<br>Transcription: ${esc(tx)}<br>Background reads: ${esc(s.reasoning)} (${esc(s.model)}), ${esc(s.suggestionMode)}/${esc(s.sensitivity)}<br>Est. cost $${(s.costUsd||0).toFixed(3)} · session cap $${(s.costCapUsd||0).toFixed(2)} (estimate, not your OpenAI balance)<br>Time cap ${s.maxMinutes} min${s.exportedTo?'<br>Saved to: '+esc(s.exportedTo):''}`;
+  $('err').textContent=s.lastError||'';
+  if(s.exportedTo&&s.exportedTo!==lastExported){lastExported=s.exportedTo;loadSessions();loadAccount();}
+  view();renderPrompt();
+}
+const clean=t=>{t=(t||'').replace(/^(clarify|possible follow-up|follow-up|connection|question)\s*:\s*/i,'');return t.charAt(0).toUpperCase()+t.slice(1)};
+function renderPrompt(){
+  const age=shown?((st.elapsedSec||0)-shown.atSessionSec):1e9;
+  const live=shown&&shown.display&&shown.display.shown&&shown.status!=='dismissed'&&shown.status!=='asked'&&shown.status!=='expired'&&!(shown.events||[]).some(e=>e.event==='expired'||e.event==='dismissed')&&(age<75||shownAt>Date.now()-75000);
+  if(live){const d=shown.display;$('prompt').className='prompt';$('pk').textContent=KIND[d.kind]||'Note';$('pt').textContent=clean(d.text);$('pbtn').classList.remove('hidden');armViewed();}
+  else{$('prompt').className='prompt idle';$('pk').textContent='';$('pt').textContent=idleText();$('pbtn').classList.add('hidden');}
+  const m=prefs.mode;$('bMute').classList.toggle('hidden',m==='after_call'||prefs.display==='shadow');
+  $('bMute').textContent=prefs.muted?'Unmute cues':'Mute cues';$('bMute').setAttribute('aria-pressed',!!prefs.muted);
+  $('muteLine').textContent=prefs.muted?'Muted for this session. New question still works.':'';
+}
+// Shadow shows only "Listening…" (by design: no hint that a cue exists)
+function idleText(){if(sugPaused)return 'Prompts paused.';if(prefs.mode==='after_call')return 'Recording. No live help (after-call only).';if(prefs.muted)return 'Listening… (cues muted)';return 'Listening…'}
+// "viewed" = cue on a visible page for >= 2 s (approximation, not eye tracking)
+let viewTimer=null,viewedIds=new Set();
+function armViewed(){if(!shown||viewedIds.has(shown.id)||viewTimer)return;const id=shown.id;
+  viewTimer=setTimeout(()=>{viewTimer=null;if(shown&&shown.id===id&&document.visibilityState==='visible'&&!$('prompt').classList.contains('idle')&&!$('vConverse').classList.contains('hidden')){viewedIds.add(id);post('/api/cues/'+id+'/event',{event:'viewed'})}else if(shown&&shown.id===id)renderPrompt()},2000)}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')renderPrompt()});
+function onSuggestion(s,fresh){
+  if(!s)return;
+  if(s.display&&s.display.shown){shown=s;shownAt=fresh?Date.now():0;if(fresh&&navigator.vibrate&&s.display.kind==='clarification')navigator.vibrate(30);}
+  renderPrompt();renderClassic(s);
+}
+let lastSug=null;
+function renderClassic(s){lastSug=s;}
+function renderConv(c){
+  if(!c)return;conv=c;
+  $('thread').textContent=c.currentThread||'Listening…';
+  $('phaseTag').textContent=(PH[c.phase]||'')+(c.stories&&c.stories.length?` · ${c.stories.length} stor${c.stories.length>1?'ies':'y'} noted`:'');
+  const open=(c.threads||[]).filter(t=>t.status==='open');
+  $('laterSum').textContent='Threads for later'+(open.length?` (${open.length})`:'');
+  $('laterList').innerHTML=open.length?open.map(t=>`<li><b>${esc(t.title)}</b>${t.note?' <span class="small">'+esc(t.note)+'</span>':''} <span class="small">${esc(t.evidence)}</span><div class="row" style="margin-top:4px"><button class="sm" data-t="${t.id}" data-s="explored">Explored</button><button class="sm" data-t="${t.id}" data-s="dismissed">Not now</button></div></li>`).join(''):'<li class="small">Nothing parked yet.</li>';
+}
+$('laterList').onclick=e=>{const b=e.target.closest('button[data-t]');if(b)post('/api/threads/'+b.dataset.t,{status:b.dataset.s})};
+function renderKn(k){
+  if(!k)return;const li=a=>a&&a.length?'<ul>'+a.map(x=>'<li>'+esc(typeof x==='string'?x:x.statement)+'</li>').join('')+'</ul>':'<p class="small">none yet</p>';
+  const ST={answered:'✓',partial:'◐',declined:'✕',deferred:'⏸',conflicted:'!',not_applicable:'–',unknown:'·'};
+  const cov=k.coverage||[];
+  const standby=lastSug&&lastSug.primaryQuestion?`<p><b>Standby question</b> <span class="small">(objective-first, shown only on request)</span><br>${esc(lastSug.primaryQuestion)}</p>`:'';
+  $('kn').innerHTML=standby+(cov.length?`<p><b>Coverage</b> core ${k.coreAnswered}/${k.coreApplicable}</p><ul>`+cov.map(e=>`<li>${ST[e.status]||''} ${esc(e.id)} ${esc(e.topic)} <span class="small">${esc(e.status)}</span>${e.answer?'<br><span class="small">'+esc(e.answer)+'</span>':''}</li>`).join('')+'</ul>':'')+
+    `<p><b>Requirements (client-stated)</b></p>${li(k.requirements)}<p><b>Statements</b></p>${li(k.statements)}<p><b>Open gaps</b></p>${li(k.gaps)}`;
+}
+function renderPrefs(p){
+  if(!p)return;prefs=p;
+  for(const b of $('sens').children) b.setAttribute('aria-pressed',b.dataset.v===p.sensitivity);
+  for(const b of $('mode').children) b.setAttribute('aria-pressed',b.dataset.v===p.mode);
+  for(const b of $('disp').children) b.setAttribute('aria-pressed',b.dataset.v===(p.display||'live'));
+  $('modeHelp').textContent=MODEH[p.mode]||'';
+  $('sensBox').classList.toggle('hidden',p.mode!=='adaptive');$('dispBox').classList.toggle('hidden',p.mode==='after_call');
+  $('sensHelp').textContent=SENS[p.sensitivity]||'';$('dispHelp').textContent=DISPH[p.display||'live'];
+  $('bRefresh').classList.toggle('hidden',p.mode==='after_call');renderPrompt();
+  $('learned').textContent=p.learned&&p.learned.length?'From your earlier feedback: '+p.learned.join('; ')+'.':'';
+  const chips=Object.entries(p.feedbackKinds||{}).map(([k,v])=>`<button class="chip" data-f="${k}">${esc(v)}</button>`).join('');
+  $('fbChips').innerHTML=chips;$('fbChips2').innerHTML=chips;
+}
+$('sens').onclick=async e=>{const b=e.target.closest('button');if(b)renderPrefs(await post('/api/prefs',{sensitivity:b.dataset.v}))};
+$('mode').onclick=async e=>{const b=e.target.closest('button');if(b)renderPrefs(await post('/api/prefs',{mode:b.dataset.v}))};
+$('disp').onclick=async e=>{const b=e.target.closest('button');if(b)renderPrefs(await post('/api/prefs',{display:b.dataset.v}))};
+$('bMute').onclick=async()=>{const r=await post('/api/cues/mute',{muted:!prefs.muted});if(r&&'muted' in r){prefs.muted=r.muted;renderPrompt()}};
+const fb=async e=>{const b=e.target.closest('button[data-f]');if(!b)return;const r=await post('/api/feedback',{kind:b.dataset.f});toast(r.message||'Saved')};
+$('fbChips').onclick=fb;$('fbChips2').onclick=fb;
+function addSeg(t){
+  const p=document.createElement('p');p.innerHTML=`<b>${fmt(t.startSec)} ${esc(t.speaker)}</b><br>${esc(t.text)}`;
+  const tr=$('tr');const stick=tr.scrollTop+tr.clientHeight>=tr.scrollHeight-30;tr.appendChild(p);while(tr.children.length>200)tr.removeChild(tr.firstChild);if(stick)tr.scrollTop=tr.scrollHeight;
+}
+// minimal, safe markdown (escape first)
+function md(s){
+  const L=esc(s||'').split('\n');let h='',inl=false;
+  const inline=x=>x.replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/~~(.+?)~~/g,'<s>$1</s>').replace(/(^|[^*])\*([^*]+?)\*/g,'$1<em>$2</em>').replace(/(^|\s)_([^_]{3,}?)_(?=\s|$|[.,;:])/g,'$1<em>$2</em>').replace(/`([^`]+)`/g,'<code>$1</code>');
+  for(const l of L){
+    if(/^\s*- /.test(l)){if(!inl){h+='<ul>';inl=true}h+='<li>'+inline(l.replace(/^\s*- /,''))+'</li>';continue}
+    if(/^\s+&gt; /.test(l)&&inl){h=h.replace(/<\/li>$/,'')+'<blockquote>'+inline(l.replace(/^\s+&gt; /,''))+'</blockquote></li>';continue}
+    if(inl){h+='</ul>';inl=false}
+    if(/^# /.test(l))h+='<h1>'+inline(l.slice(2))+'</h1>';else if(/^## /.test(l))h+='<h2>'+inline(l.slice(3))+'</h2>';
+    else if(/^&gt; /.test(l))h+='<blockquote>'+inline(l.slice(5))+'</blockquote>';else if(l.trim())h+='<p>'+inline(l)+'</p>';
+  }
+  return h+(inl?'</ul>':'');
+}
+let acc=null,accTab=location.hash==='#cues'?'cues':'offline';
+async function loadAccount(){acc=await get('/api/account');renderAccount()}
+function renderAccount(){
+  if(!acc)return;const i=acc.info||{};
+  for(const b of $('accTabs').children) b.setAttribute('aria-pressed',b.dataset.v===accTab);
+  $('accAi').classList.toggle('hidden',accTab!=='ai');
+  $('afterLine').textContent=acc.session?('Session '+acc.session+' is saved on the laptop.'):'';
+  if(accTab==='cues'){
+    const c=acc.cues||[],cues=c.filter(x=>x.shown||x.wouldShow||x.trigger!=='auto');
+    const sh=cues.some(x=>x.suppressed==='shadow');
+    $('acc').innerHTML=`<p class="small">${c.length} background read(s); ${cues.length} cue(s) ${sh?'computed in shadow (never shown live)':'shown or requested'}. Judge each against what was said next. The full log with blank reviewer labels is <code>cues.csv</code> in the downloads.</p>`+
+      (cues.length?'<ul>'+cues.map(x=>`<li><b>${fmt(x.at)}</b> <span class="small">${esc(KIND[x.kind]||x.kind||'')}</span><br>${esc(clean(x.text))}<br><span class="small"><em>${esc(x.status)}</em>${x.nextDecision?' · next decision: '+esc(x.nextDecision):''}</span>${x.next?'<blockquote>'+esc(x.next)+'</blockquote>':''}</li>`).join('')+'</ul>':'<p class="quiet">No cues in this session.</p>');
+  } else if(accTab==='ai'){
+    $('accEst').textContent=i.aiAvailable?`An AI-written account of this call: one request, estimated $${(i.estimateUsd||0).toFixed(4)} (store:false, inside the session cap). The transcript stays unchanged.`:'Needs external-AI consent and an API key for this session. The offline account is always available.';
+    $('bAcc').disabled=!i.aiAvailable;$('bAcc').textContent=acc.ai?'Rewrite AI account':'Write AI account';
+    $('acc').innerHTML=acc.ai?md(acc.ai):'<p class="quiet">Not written yet.</p>';
+  } else $('acc').innerHTML=acc.offline?md(acc.offline):'<p class="quiet">Not available yet.</p>';
+}
+$('accTabs').onclick=e=>{const b=e.target.closest('button');if(b){accTab=b.dataset.v;renderAccount()}};
+$('bAcc').onclick=async()=>{$('bAcc').disabled=true;$('bAcc').textContent='Writing… (up to a minute)';const r=await post('/api/account/ai');if(!r.ok)toast(r.message||'Failed');await loadAccount()};
+$('backLive').onclick=e=>{e.preventDefault();viewLive=!viewLive;$('backLive').textContent=viewLive?'Back to the account':'Live notes from this call';view()};
+// downloads (unchanged API)
+const fmtB=b=>b>1048576?(b/1048576).toFixed(1)+' MB':Math.max(1,Math.round(b/1024))+' KB';
+const LABELS={'audio/mixed.wav':'Recording (both voices)','audio/mic.wav':'My mic track','audio/incoming.wav':'Other side track','conversation_account.md':'Account of the conversation','conversation_account.ai.md':'AI account','summary.md':'Summary','transcript.md':'Transcript','requirements.md':'Requirements','questions.jsonl':'Prompts log (JSONL)','cues.csv':'Cue log for review (CSV)','transcript.jsonl':'Transcript (JSONL)'};
+function fileUrl(n,p){return '/api/sessions/'+encodeURIComponent(n)+'/files/'+p.split('/').map(encodeURIComponent).join('/')+TQ}
+function sessHtml(x,open){
+  const mixed=x.files.find(f=>f.path==='audio/mixed.wav');const main=x.files.filter(f=>LABELS[f.path]),other=x.files.filter(f=>!LABELS[f.path]);
+  const li=f=>`<li><a href="${fileUrl(x.name,f.path)}" download="${esc(x.name+'_'+f.name)}">${esc(LABELS[f.path]||f.path)}</a> <small>${fmtB(f.bytes)}</small></li>`;
+  return `<details ${open?'open':''}><summary>${esc(x.name)} <small>· ${fmtB(x.bytes)}</small></summary>`+(mixed?`<audio controls preload="none" style="width:100%;margin:6px 0" src="${fileUrl(x.name,mixed.path)}"></audio>`:'')+
+    `<p><a href="/api/sessions/${encodeURIComponent(x.name)}/zip${TQ}" download="${esc(x.name)}.zip">Download all (ZIP)</a></p><ul>${main.map(li).join('')}${other.map(li).join('')}</ul></details>`;
+}
+async function loadSessions(){
+  try{const l=await get('/api/sessions');if(!l)return;
+    const justDone=st&&st.exportedTo?l.find(x=>st.exportedTo.replace(/\\/g,'/').endsWith('/'+x.name)):null;
+    $('dlNow').innerHTML=justDone?'<p><b>This session is saved.</b></p>'+sessHtml(justDone,true):'<p class="small">Files for this call appear here after Stop &amp; save.</p>';
+    if(justDone)$('dlcard').open=true;
+    const past=l.filter(x=>x!==justDone);$('dlPast').innerHTML=past.length?past.map(x=>sessHtml(x,false)).join(''):'<small>No saved sessions yet.</small>';
+  }catch(e){}
+}
+function connect(){
+  const es=new EventSource('/api/events'+TQ);
+  es.addEventListener('open',()=>{$('conn').textContent='· live'});
+  es.addEventListener('error',()=>{$('conn').textContent='· reconnecting…'});
+  es.addEventListener('snapshot',e=>{const d=JSON.parse(e.data);$('tr').innerHTML='';d.transcript.forEach(addSeg);
+    const sh=(d.suggestions||[]).filter(x=>x.display&&x.display.shown);shown=sh[sh.length-1]||null;shownAt=0;lastSug=d.suggestions[d.suggestions.length-1]||null;
+    renderPrefs(d.prefs);renderConv(d.conversation);renderKn(d.knowledge);renderStatus(d.status);$('partial').textContent=d.partial||'';
+    if(d.prep){$('objectives').textContent=d.prep.objectives||'';var line=d.prep.contextFile?('Session context: '+d.prep.contextFile):'Generic context (no session context file).';if(d.prep.priorCall)line=(d.prep.priorCallLabel||'Building on call 1')+'. '+line;$('ctxLine').textContent=line;}
+    if(d.status.phase==='stopped')loadAccount();});
+  es.addEventListener('status',e=>renderStatus(JSON.parse(e.data)));
+  es.addEventListener('segment',e=>{addSeg(JSON.parse(e.data));$('partial').textContent=''});
+  es.addEventListener('partial',e=>$('partial').textContent=JSON.parse(e.data).text);
+  es.addEventListener('suggestion',e=>onSuggestion(JSON.parse(e.data),true));
+  es.addEventListener('knowledge',e=>renderKn(JSON.parse(e.data)));
+  es.addEventListener('conversation',e=>renderConv(JSON.parse(e.data)));
+  es.addEventListener('prefs',e=>renderPrefs(JSON.parse(e.data)));
+  es.addEventListener('account',()=>loadAccount());
+  es.addEventListener('cue',e=>{const d=JSON.parse(e.data);if(d.event==='expired'&&shown&&shown.id===d.id){shown.status='expired';renderPrompt()}});
+  es.addEventListener('suggestion-status',e=>{const d=JSON.parse(e.data);if(shown&&shown.id===d.id){shown.status=d.status;renderPrompt()}});
+}
+$('bStart').onclick=()=>$('consent').classList.remove('hidden');
+$('cRec').onchange=()=>$('cGo').disabled=!$('cRec').checked;
+$('cCancel').onclick=()=>$('consent').classList.add('hidden');
+$('cGo').onclick=async()=>{$('err').textContent='';const r=await post('/api/consent',{recording:$('cRec').checked,externalAi:$('cAi').checked,note:$('cNote').value});if(!r.ok||r.error){$('err').textContent=r.error||'Could not start recording.';return;}$('consent').classList.add('hidden');};
+$('bPause').onclick=()=>post(st.phase==='paused'?'/api/recording/resume':'/api/recording/pause');
+$('bStop').onclick=()=>{if(confirm('Stop recording and save the session?'))post('/api/recording/stop')};
+$('bRefresh').onclick=async()=>{$('bRefresh').disabled=true;const r=await post('/api/suggestions/refresh');if(r.message)toast(r.message);setTimeout(()=>$('bRefresh').disabled=false,3000)};
+$('bClose').onclick=async()=>{$('bClose').disabled=true;const r=await post('/api/suggestions/refresh',{closing:true});if(r.message)toast(r.message);setTimeout(()=>$('bClose').disabled=false,3000)};
+$('bAsked').onclick=()=>{if(shown)post('/api/suggestion/mark',{id:shown.id,status:'asked'})};
+$('bDismiss').onclick=()=>{if(shown){shown.status='dismissed';renderPrompt();post('/api/cues/'+shown.id+'/event',{event:'dismissed'})}};
+$('bPauseSug').onclick=()=>post('/api/suggestions/pause',{paused:!sugPaused});
+$('hi').onchange=()=>post('/api/model',{high:$('hi').checked});
+$('bDl').onclick=loadSessions;
+if(!/Android|iPhone/i.test(navigator.userAgent)) $('pair').innerHTML='<p class="small">Scan to open on your phone (same Wi-Fi):</p><img src="/api/pair-qr.svg'+TQ+'" alt="QR code for the phone link" style="background:#fff;padding:8px;border-radius:8px;max-width:200px">';
+setInterval(renderPrompt,5000);
+if(location.hash==='#expanded') document.querySelectorAll('#vConverse details,#dlcard').forEach(d=>d.open=true);
+connect();loadSessions();
+</script>
+</body>
+</html>
